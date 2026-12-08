@@ -286,7 +286,7 @@ body{font-family:'Inter',sans-serif;background:var(--bg);color:#1a1a1a;min-heigh
   </div>
 </div>
 
-<script src="config.js"></script>
+<script src="config.js?v=5"></script>
 <script src="sheets.js"></script>
 <script>
 const CATS=['Básicos','Tratamientos','Alisados','Color','Extensiones','Promos'];
@@ -511,7 +511,6 @@ function closeModal(){document.getElementById('ov-modal').classList.remove('open
 
 // ===== BLOQUEOS =====
 let BLOQUEOS = {dias:[], horas:{}};
-const HORAS_DIA = ['9:00','9:30','10:00','10:30','11:00','11:30','12:00','12:30','13:00','13:30','14:00','14:30','15:00','15:30','16:00','16:30','17:00'];
 
 async function loadBloqueos(){
   try {
@@ -840,7 +839,10 @@ function renderHorasBloqueo(){
   const grid=document.getElementById('horas-bloqueo-grid');
   if(!dia){grid.innerHTML='';return;}
   const bloqueadas=BLOQUEOS.horas[dia]||[];
-  grid.innerHTML=HORAS_DIA.map(h=>{
+  const [yy,mo,dd]=dia.split('-').map(Number);
+  const horas=horasDelDia(yy,mo-1,dd);
+  if(!horas.length){grid.innerHTML='<p style="grid-column:1/-1;font-size:12px;color:#888;">Ese día el estudio está cerrado.</p>';return;}
+  grid.innerHTML=horas.map(h=>{
     const sel=bloqueadas.includes(h)?' sel':'';
     const lbl=fmtHora12(h);
     return `<div class="hora-bloq${sel}" onclick="toggleHoraBloqueo('${h}')">${lbl}</div>`;

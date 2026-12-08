@@ -707,7 +707,7 @@ body{font-family:'Inter',sans-serif;background-color:#E8E9EC;background-image:ur
   }
 </script>
 
-<script src="config.js?v=4"></script>
+<script src="config.js?v=5"></script>
 <script src="sheets.js?v=4"></script>
 <script src="ruleta-frontend.js?v=1"></script>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -948,7 +948,7 @@ function renderCal(){
     const dow=dt.getDay();
     const iso=fechaISO(calY,calM,d);
     const isBloq=BLOQUEOS.dias.some(b=>b.fecha===iso);
-    const isPast=dt<today,isDom=dow===0,isHoy=dt.getTime()===today.getTime(),isSel=selectedDay===d;
+    const isPast=dt<today,isDom=!horarioDelDia(calY,calM,d),isHoy=dt.getTime()===today.getTime(),isSel=selectedDay===d;
     let cls='cd';
     if(isPast) cls+=' pst';
     else if(isDom) cls+=' dom';
@@ -965,16 +965,11 @@ function renderCal(){
 function timeToMin(t){const[h,m]=t.split(':').map(Number);return h*60+m;}
 
 function genSlots(){
-  const slots=[];
-  // Sábado cierra a las 3 PM; el resto de la semana, a las 5 PM
-  const finH=(new Date(calY,calM,selectedDay).getDay()===6)?15:17;
-  let h=9,m=0;
-  while(h<finH||(h===finH&&m===0)){
-    const key=h+':'+(m===0?'00':'30');
-    const lbl=(h>12?h-12:h)+':'+(m===0?'00':'30')+(h>=12?' PM':' AM');
-    slots.push({key,lbl});
-    m+=30; if(m>=60){m=0;h++;}
-  }
+  // Horario del día según CONFIG.citas (semana + excepciones por mes)
+  const slots=horasDelDia(calY,calM,selectedDay).map(key=>{
+    const [h,mm]=key.split(':').map(Number);
+    return {key,lbl:(h>12?h-12:h)+':'+String(mm).padStart(2,'0')+(h>=12?' PM':' AM')};
+  });
   const now=new Date();
   const esHoy=selectedDay===now.getDate()&&calM===now.getMonth()&&calY===now.getFullYear();
   if(esHoy){
@@ -1009,7 +1004,6 @@ async function selDay2(d){
   renderTimes();
 }
 
-const HORA_CIERRE_MIN = 17*60; // 5:00 PM
 
 function renderTimes(){
   const citas=window._citasOcupadas||[];
@@ -1018,11 +1012,13 @@ function renderTimes(){
   const grid=document.getElementById('timeGrid');
   const iso=fechaISO(calY,calM,selectedDay);
   const horasBloqueadas=BLOQUEOS.horas[iso]||[];
+  const rango=horarioDelDia(calY,calM,selectedDay);
+  const cierreMin=rango?timeToMin(rango[1]):0;
   grid.innerHTML='';
   slots.forEach(({key,lbl})=>{
     const ocupada=isBlocked(key,citas,durSvc);
     const bloqueada=horasBloqueadas.includes(key);
-    const excedeCierre=timeToMin(key)+durSvc>HORA_CIERRE_MIN;
+    const excedeCierre=timeToMin(key)+durSvc>cierreMin;
     const blocked=ocupada||bloqueada||excedeCierre;
     const isSel=selTime===key;
     const div=document.createElement('div');
